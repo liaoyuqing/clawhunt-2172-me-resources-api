@@ -76,3 +76,17 @@ def test_created_by_me_semantics(client, db_session):
     assert owner_resp.status_code == 200
     owner_item = next(i for i in owner_resp.json()["items"] if i["id"] == res.id)
     assert owner_item["created_by_me"] is True
+
+
+def test_wrong_token_401(client, db_session):
+    res = make_resource(db_session, title="own", status="draft")
+    # A wrong X-Auth-Token must not be accepted even with valid identity headers.
+    resp = client.get(
+        "/api/mini/me/resources",
+        headers={
+            "X-Auth-Token": "definitely-wrong-token",
+            "X-User-Id": MEMBER_ID,
+            "X-Org-Id": "org-alpha",
+        },
+    )
+    assert resp.status_code == 401

@@ -3,31 +3,32 @@ platform win32 -- Python 3.11.9, pytest-8.3.4, pluggy-1.7.0 -- E:\AI�ӵ�\Cla
 cachedir: .pytest_cache
 rootdir: E:\AI�ӵ�\Clawhunt-3\delivery\work\2172\repo
 plugins: anyio-4.16.0
-collecting ... collected 24 items
+collecting ... collected 25 items
 
 tests/test_delete.py::test_delete_draft_soft_deletes PASSED              [  4%]
 tests/test_delete.py::test_delete_non_draft_conflict PASSED              [  8%]
 tests/test_list.py::test_list_filters_by_status PASSED                   [ 12%]
 tests/test_list.py::test_list_cursor_pagination_walks_all PASSED         [ 16%]
 tests/test_list.py::test_list_invalid_cursor_returns_400 PASSED          [ 20%]
-tests/test_offline.py::test_offline_published_succeeds PASSED            [ 25%]
-tests/test_offline.py::test_offline_rejects_invalid_reason PASSED        [ 29%]
-tests/test_offline.py::test_offline_non_published_conflict PASSED        [ 33%]
-tests/test_permissions.py::test_member_cannot_offline_colleague_resource_404 PASSED [ 37%]
-tests/test_permissions.py::test_member_cannot_renew_colleague_resource_404 PASSED [ 41%]
-tests/test_permissions.py::test_member_cannot_delete_colleague_draft_404 PASSED [ 45%]
-tests/test_permissions.py::test_admin_can_operate_colleague_resource PASSED [ 50%]
-tests/test_permissions.py::test_member_own_resource_allowed PASSED       [ 54%]
-tests/test_permissions.py::test_unauthenticated_rejected PASSED          [ 58%]
-tests/test_permissions.py::test_created_by_me_semantics PASSED           [ 62%]
-tests/test_privacy.py::test_list_item_has_only_connect_count PASSED      [ 66%]
-tests/test_privacy.py::test_privacy_holds_across_status_filter PASSED    [ 70%]
-tests/test_renew.py::test_renew_published_extends_expiry PASSED          [ 75%]
-tests/test_renew.py::test_renew_expired_returns_to_pending_review PASSED [ 79%]
-tests/test_renew.py::test_renew_invalid_days_rejected PASSED             [ 83%]
-tests/test_renew.py::test_renew_draft_conflict PASSED                    [ 87%]
-tests/test_summary.py::test_summary_counts_every_status PASSED           [ 91%]
-tests/test_summary.py::test_summary_deleted_resources_excluded PASSED    [ 95%]
+tests/test_offline.py::test_offline_published_succeeds PASSED            [ 24%]
+tests/test_offline.py::test_offline_rejects_invalid_reason PASSED        [ 28%]
+tests/test_offline.py::test_offline_non_published_conflict PASSED        [ 32%]
+tests/test_permissions.py::test_member_cannot_offline_colleague_resource_404 PASSED [ 36%]
+tests/test_permissions.py::test_member_cannot_renew_colleague_resource_404 PASSED [ 40%]
+tests/test_permissions.py::test_member_cannot_delete_colleague_draft_404 PASSED [ 44%]
+tests/test_permissions.py::test_admin_can_operate_colleague_resource PASSED [ 48%]
+tests/test_permissions.py::test_member_own_resource_allowed PASSED       [ 52%]
+tests/test_permissions.py::test_unauthenticated_rejected PASSED          [ 56%]
+tests/test_permissions.py::test_created_by_me_semantics PASSED           [ 60%]
+tests/test_permissions.py::test_wrong_token_401 PASSED                   [ 64%]
+tests/test_privacy.py::test_list_item_has_only_connect_count PASSED      [ 68%]
+tests/test_privacy.py::test_privacy_holds_across_status_filter PASSED    [ 72%]
+tests/test_renew.py::test_renew_published_extends_expiry PASSED          [ 76%]
+tests/test_renew.py::test_renew_expired_returns_to_pending_review PASSED [ 80%]
+tests/test_renew.py::test_renew_invalid_days_rejected PASSED             [ 84%]
+tests/test_renew.py::test_renew_draft_conflict PASSED                    [ 88%]
+tests/test_summary.py::test_summary_counts_every_status PASSED           [ 92%]
+tests/test_summary.py::test_summary_deleted_resources_excluded PASSED    [ 96%]
 tests/test_summary.py::test_summary_scoped_to_org PASSED                 [100%]
 
 ============================== warnings summary ===============================
@@ -36,4 +37,4 @@ tests/test_summary.py::test_summary_scoped_to_org PASSED                 [100%]
     _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-======================== 24 passed, 1 warning in 0.37s ========================
+======================== 25 passed, 1 warning in 0.38s ========================
