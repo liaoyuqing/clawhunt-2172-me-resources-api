@@ -1,14 +1,15 @@
-"""Export the OpenAPI document for the service to docs/openapi.json."""
+"""Export the OpenAPI document for the service to docs/openapi.json.
+
+Building the schema only introspects route signatures; it never runs the
+authentication dependency, so no runtime token is needed here.
+"""
 
 import json
-import os
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-
-os.environ.setdefault("APP_AUTH_TOKEN", "export-only-token-value")
 
 from app.main import app  # noqa: E402
 
