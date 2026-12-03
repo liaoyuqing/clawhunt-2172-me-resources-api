@@ -14,3 +14,4 @@ AC3 | 状态过滤下隐私 | 过滤结果同样不含发起人信息 | 不含�
 附加 | 未认证访问 | 401 | 401 | tests/test_permissions.py::test_unauthenticated_rejected
 附加 | 非法 cursor | 400 | 400 | tests/test_list.py::test_list_invalid_cursor_returns_400
 附加 | cursor 分页遍历 | 5 条分 3 页无重复无遗漏 | 5 条唯一 id，3 页 | tests/test_list.py::test_list_cursor_pagination_walks_all
+AC3 | created_by_me 语义 | 管理员查看同事资源时 false、本人查看自己资源时 true | 分别为 false / true | tests/test_permissions.py::test_created_by_me_semantics

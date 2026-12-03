@@ -62,7 +62,7 @@ $env:APP_AUTH_TOKEN = "your-token"; .\.venv\Scripts\python.exe -m uvicorn app.ma
 .\.venv\Scripts\python.exe -m pytest -v
 ```
 
-预期输出：`23 passed`（详见 `docs/checks/pytest.log`）。
+预期输出：`24 passed`（详见 `docs/checks/pytest.log`）。
 
 ## OpenAPI 片段
 

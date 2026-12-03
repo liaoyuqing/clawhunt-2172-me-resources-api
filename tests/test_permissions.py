@@ -60,3 +60,19 @@ def test_unauthenticated_rejected(client, db_session):
     res = make_resource(db_session, title="own", status="draft")
     resp = client.delete(f"/api/mini/me/resources/{res.id}")
     assert resp.status_code == 401
+
+def test_created_by_me_semantics(client, db_session):
+    # created_by_me marks whether the resource was created by the CURRENT caller.
+    res = make_resource(db_session, title="colleague", status="draft", owner=COLLEAGUE_ID)
+
+    # An admin viewing a colleague-created resource sees created_by_me = False.
+    admin_resp = client.get("/api/mini/me/resources", headers=auth_headers(ADMIN_ID, role="admin"))
+    assert admin_resp.status_code == 200
+    admin_item = next(i for i in admin_resp.json()["items"] if i["id"] == res.id)
+    assert admin_item["created_by_me"] is False
+
+    # The colleague who created it sees created_by_me = True.
+    owner_resp = client.get("/api/mini/me/resources", headers=auth_headers(COLLEAGUE_ID))
+    assert owner_resp.status_code == 200
+    owner_item = next(i for i in owner_resp.json()["items"] if i["id"] == res.id)
+    assert owner_item["created_by_me"] is True
