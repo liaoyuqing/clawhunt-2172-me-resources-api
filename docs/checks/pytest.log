@@ -1,0 +1,38 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-8.3.4, pluggy-1.7.0 -- E:\AI�ӵ�\Clawhunt-3\delivery\work\2172\repo\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: E:\AI�ӵ�\Clawhunt-3\delivery\work\2172\repo
+plugins: anyio-4.16.0
+collecting ... collected 23 items
+
+tests/test_delete.py::test_delete_draft_soft_deletes PASSED              [  4%]
+tests/test_delete.py::test_delete_non_draft_conflict PASSED              [  8%]
+tests/test_list.py::test_list_filters_by_status PASSED                   [ 13%]
+tests/test_list.py::test_list_cursor_pagination_walks_all PASSED         [ 17%]
+tests/test_list.py::test_list_invalid_cursor_returns_400 PASSED          [ 21%]
+tests/test_offline.py::test_offline_published_succeeds PASSED            [ 26%]
+tests/test_offline.py::test_offline_rejects_invalid_reason PASSED        [ 30%]
+tests/test_offline.py::test_offline_non_published_conflict PASSED        [ 34%]
+tests/test_permissions.py::test_member_cannot_offline_colleague_resource_404 PASSED [ 39%]
+tests/test_permissions.py::test_member_cannot_renew_colleague_resource_404 PASSED [ 43%]
+tests/test_permissions.py::test_member_cannot_delete_colleague_draft_404 PASSED [ 47%]
+tests/test_permissions.py::test_admin_can_operate_colleague_resource PASSED [ 52%]
+tests/test_permissions.py::test_member_own_resource_allowed PASSED       [ 56%]
+tests/test_permissions.py::test_unauthenticated_rejected PASSED          [ 60%]
+tests/test_privacy.py::test_list_item_has_only_connect_count PASSED      [ 65%]
+tests/test_privacy.py::test_privacy_holds_across_status_filter PASSED    [ 69%]
+tests/test_renew.py::test_renew_published_extends_expiry PASSED          [ 73%]
+tests/test_renew.py::test_renew_expired_returns_to_pending_review PASSED [ 78%]
+tests/test_renew.py::test_renew_invalid_days_rejected PASSED             [ 82%]
+tests/test_renew.py::test_renew_draft_conflict PASSED                    [ 86%]
+tests/test_summary.py::test_summary_counts_every_status PASSED           [ 91%]
+tests/test_summary.py::test_summary_deleted_resources_excluded PASSED    [ 95%]
+tests/test_summary.py::test_summary_scoped_to_org PASSED                 [100%]
+
+============================== warnings summary ===============================
+.venv\Lib\site-packages\starlette\testclient.py:40
+  E:\AI�ӵ�\Clawhunt-3\delivery\work\2172\repo\.venv\Lib\site-packages\starlette\testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 23 passed, 1 warning in 0.35s ========================

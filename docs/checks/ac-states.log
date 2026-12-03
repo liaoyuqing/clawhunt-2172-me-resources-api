@@ -1,0 +1,16 @@
+AC1 | summary 计数 | draft/pending_review/published/rejected/offline/expired 各=1 | 各状态计数均=1，全字段匹配 | tests/test_summary.py::test_summary_counts_every_status（docs/checks/pytest.log）
+AC1 | 按状态列表 | status=expired 只返回过期项 | 返回 1 项，status=expired | tests/test_list.py::test_list_filters_by_status
+AC1 | 下架 published | 200 且状态转 offline | 200，status=offline | tests/test_offline.py::test_offline_published_succeeds
+AC1 | 续期 published | expire_at 延长 30 天，状态仍 published | +30 天，status=published | tests/test_renew.py::test_renew_published_extends_expiry
+AC1 | 续期 expired | 回到 pending_review | status=pending_review | tests/test_renew.py::test_renew_expired_returns_to_pending_review
+AC1 | 删除草稿 | 204 软删除，列表不再出现 | 204，deleted_at 非空 | tests/test_delete.py::test_delete_draft_soft_deletes
+AC1 | 删除非草稿 | 409 | 409 | tests/test_delete.py::test_delete_non_draft_conflict
+AC2 | 普通成员操作同事资源（下架） | 404 | 404 | tests/test_permissions.py::test_member_cannot_offline_colleague_resource_404
+AC2 | 普通成员操作同事资源（续期） | 404 | 404 | tests/test_permissions.py::test_member_cannot_renew_colleague_resource_404
+AC2 | 普通成员删除同事草稿 | 404 | 404 | tests/test_permissions.py::test_member_cannot_delete_colleague_draft_404
+AC2 | 企业管理员操作同事资源 | 200 且成功下架 | 200，status=offline | tests/test_permissions.py::test_admin_can_operate_colleague_resource
+AC3 | 列表项无意向发起人信息 | 仅 connect_count，无任何发起人字段/值 | 键集精确等于文档集合，序列化文本不含姓名/电话/公司，connect_count=3 | tests/test_privacy.py::test_list_item_has_only_connect_count
+AC3 | 状态过滤下隐私 | 过滤结果同样不含发起人信息 | 不含姓名/电话 | tests/test_privacy.py::test_privacy_holds_across_status_filter
+附加 | 未认证访问 | 401 | 401 | tests/test_permissions.py::test_unauthenticated_rejected
+附加 | 非法 cursor | 400 | 400 | tests/test_list.py::test_list_invalid_cursor_returns_400
+附加 | cursor 分页遍历 | 5 条分 3 页无重复无遗漏 | 5 条唯一 id，3 页 | tests/test_list.py::test_list_cursor_pagination_walks_all
