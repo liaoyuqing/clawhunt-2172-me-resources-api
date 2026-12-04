@@ -1,6 +1,6 @@
 # Command (repository root, embedded PostgreSQL 16)
 $ DATABASE_URL=postgresql+psycopg://<embedded-pg16>/clawhunt_2172 python -m pytest -v
-# elapsed=4.3s
+# elapsed=9.9s
 # --- pytest output ---
 ============================= test session starts =============================
 platform win32 -- Python 3.11.9, pytest-8.3.4, pluggy-1.7.0 -- E:\AI接单\Clawhunt-3\delivery\work\2172\repo\.venv\Scripts\python.exe
@@ -44,6 +44,6 @@ tests/test_summary.py::test_summary_scoped_to_org PASSED                 [100%]
     _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-======================== 27 passed, 1 warning in 2.68s ========================
+======================== 27 passed, 1 warning in 6.25s ========================
 INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
 INFO  [alembic.runtime.migration] Will assume transactional DDL.

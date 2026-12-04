@@ -19,7 +19,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import parse_qs, urlsplit, urlunsplit
 
 import pgserver
 import psycopg
@@ -30,15 +30,26 @@ DATA_DIR = Path(os.environ.get("PGSERVER_DATA_DIR", str(ROOT / ".pg16-data")))
 DB_NAME = "clawhunt_2172"
 MASK_URL = "postgresql+psycopg://<embedded-pg16>/" + DB_NAME
 
-HOST_PATTERN = re.compile(
-    r"(?:\b(?:127\.0\.0\.1|localhost|0\.0\.0\.0)\b(?::\d+)?)"
-    r"|(?:\b\d{1,3}(?:\.\d{1,3}){3}\b(?::\d+)?)"
-)
+#: Any dotted-quad listener address, whatever the local port happens to be.
+IPV4_PATTERN = re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}\b(?::\d+)?")
+MASK_HOST = "<local-host>"
 
 
-def mask(text: str, url: str) -> str:
+def listener_host(base_uri: str) -> str | None:
+    """Host the embedded server listens on, taken from the live URI."""
+    parts = urlsplit(base_uri)
+    if parts.hostname:
+        return parts.hostname
+    values = parse_qs(parts.query).get("host")
+    return values[0] if values else None
+
+
+def mask(text: str, url: str, host: str | None) -> str:
     """Remove the local listening address so evidence stays host-agnostic."""
-    return HOST_PATTERN.sub("<local-host>", text.replace(url, MASK_URL))
+    masked = text.replace(url, MASK_URL)
+    if host:
+        masked = re.sub(rf"(?<![\w.-]){re.escape(host)}(?::\d+)?", MASK_HOST, masked)
+    return IPV4_PATTERN.sub(MASK_HOST, masked)
 
 
 def scratch_url(base_uri: str) -> str:
@@ -132,6 +143,7 @@ def main() -> int:
         connection.execute(f'CREATE DATABASE "{DB_NAME}"')
 
     url = scratch_url(base_uri)
+    host = listener_host(base_uri)
     env = dict(os.environ)
     env["DATABASE_URL"] = url
     env["PYTHONIOENCODING"] = "utf-8"
@@ -163,7 +175,7 @@ def main() -> int:
         ]
     )
     (CHECKS / "alembic-upgrade.log").write_text(
-        mask(alembic_log, url), encoding="utf-8"
+        mask(alembic_log, url, host), encoding="utf-8"
     )
     print("alembic upgrade exit code:", upgrade.returncode, flush=True)
     print("tables:", [line for line in schema_text.splitlines() if line.startswith("TABLE ")], flush=True)
@@ -191,7 +203,7 @@ def main() -> int:
         ]
     )
     (CHECKS / "pytest-pg16.log").write_text(
-        mask(pytest_log, url), encoding="utf-8"
+        mask(pytest_log, url, host), encoding="utf-8"
     )
     print("pytest exit code:", tests.returncode, f"elapsed={elapsed:.1f}s", flush=True)
     print((pytest_text.strip().splitlines() or [""])[-1], flush=True)
