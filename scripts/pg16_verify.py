@@ -1,14 +1,15 @@
-"""Reproduce the PostgreSQL 16 evidence run.
+"""Regenerate the PostgreSQL 16 evidence files under docs/checks/.
 
 Usage (from the repository root):
 
-    python scripts/pg16_verify.py
+    DATABASE_URL=postgresql+psycopg://USER:PASSWORD@HOST:PORT/DATABASE python scripts/pg16_verify.py
 
-The script starts the bundled PostgreSQL 16 server, creates a scratch
-database, applies ``alembic upgrade head``, dumps the resulting schema through
-the SQLAlchemy inspector, then runs the whole pytest suite with
-``DATABASE_URL`` pointing at that database. Both raw outputs are written to
-``docs/checks/``. No external service, credential or network access is needed.
+The database (or the schema selected through the connection URL) must be
+empty: the script applies ``alembic upgrade head``, dumps the resulting
+tables through the SQLAlchemy inspector, then runs the whole pytest suite
+with the same DATABASE_URL. Both raw outputs are written to docs/checks/
+with the credential-bearing URL replaced by a redacted example URL, so the evidence
+can be committed. The database itself is never dropped by this script.
 """
 
 from __future__ import annotations
@@ -19,43 +20,29 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit, urlunsplit
-
-import pgserver
-import psycopg
 
 ROOT = Path(__file__).resolve().parent.parent
 CHECKS = ROOT / "docs" / "checks"
-DATA_DIR = Path(os.environ.get("PGSERVER_DATA_DIR", str(ROOT / ".pg16-data")))
-DB_NAME = "clawhunt_2172"
-MASK_URL = "postgresql+psycopg://<embedded-pg16>/" + DB_NAME
+MASK_URL = "postgresql+psycopg://USER:PASSWORD@PG16_HOST:PORT/DATABASE"
 
-#: Any dotted-quad listener address, whatever the local port happens to be.
 IPV4_PATTERN = re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}\b(?::\d+)?")
-MASK_HOST = "<local-host>"
 
 
-def listener_host(base_uri: str) -> str | None:
-    """Host the embedded server listens on, taken from the live URI."""
-    parts = urlsplit(base_uri)
-    if parts.hostname:
-        return parts.hostname
-    values = parse_qs(parts.query).get("host")
-    return values[0] if values else None
-
-
-def mask(text: str, url: str, host: str | None) -> str:
-    """Remove the local listening address so evidence stays host-agnostic."""
+def mask(text: str, url: str) -> str:
+    """Remove the connection string and any literal listener address."""
     masked = text.replace(url, MASK_URL)
-    if host:
-        masked = re.sub(rf"(?<![\w.-]){re.escape(host)}(?::\d+)?", MASK_HOST, masked)
-    return IPV4_PATTERN.sub(MASK_HOST, masked)
+    return IPV4_PATTERN.sub("<pg16-host>", masked)
 
 
-def scratch_url(base_uri: str) -> str:
-    parts = urlsplit(base_uri)
-    with_db = urlunsplit((parts.scheme, parts.netloc, "/" + DB_NAME, parts.query, ""))
-    return with_db.replace("postgresql://", "postgresql+psycopg://", 1)
+def server_version(url: str) -> str:
+    from sqlalchemy import create_engine, text
+
+    engine = create_engine(url, pool_pre_ping=True)
+    try:
+        with engine.connect() as connection:
+            return connection.execute(text("SHOW server_version")).scalar_one()
+    finally:
+        engine.dispose()
 
 
 def inspector_dump(url: str) -> str:
@@ -95,60 +82,18 @@ def inspector_dump(url: str) -> str:
     return "\n".join(lines)
 
 
-def _initdb_with_c_locale() -> None:
-    """Initialise the data directory with the C locale.
-
-    On a Windows host whose system locale is a legacy code page, initdb
-    aborts with an encoding error before the server can start. Pinning the
-    locale keeps the evidence run reproducible on any workstation.
-    """
-    bin_dir = Path(pgserver.__file__).resolve().parent / "pginstall" / "bin"
-    initdb = bin_dir / ("initdb.exe" if os.name == "nt" else "initdb")
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
-    subprocess.run(
-        [
-            str(initdb),
-            "-D",
-            str(DATA_DIR),
-            "--auth=trust",
-            "--auth-local=trust",
-            "--encoding=utf8",
-            "--locale=C",
-        ],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-
-
-def start_server():
-    try:
-        return pgserver.get_server(str(DATA_DIR), cleanup_mode=None)
-    except Exception:
-        if (DATA_DIR / "PG_VERSION").exists():
-            raise
-        _initdb_with_c_locale()
-        return pgserver.get_server(str(DATA_DIR), cleanup_mode=None)
-
-
 def main() -> int:
+    url = (os.environ.get("DATABASE_URL") or "").strip()
+    if not url.startswith(("postgresql", "postgres")):
+        print("DATABASE_URL must point to a PostgreSQL 16 database.", file=sys.stderr)
+        return 2
+
     CHECKS.mkdir(parents=True, exist_ok=True)
-    server = start_server()
-    base_uri = server.get_uri()
-    with psycopg.connect(base_uri, autocommit=True) as connection:
-        server_version = connection.execute("SHOW server_version").fetchone()[0]
-        # Always start from an empty database so the log shows the whole
-        # migration chain being applied, not an already-stamped schema.
-        connection.execute(f'DROP DATABASE IF EXISTS "{DB_NAME}" WITH (FORCE)')
-        connection.execute(f'CREATE DATABASE "{DB_NAME}"')
+    version = server_version(url)
+    print(f"server_version = {version}", flush=True)
 
-    url = scratch_url(base_uri)
-    host = listener_host(base_uri)
     env = dict(os.environ)
-    env["DATABASE_URL"] = url
     env["PYTHONIOENCODING"] = "utf-8"
-
-    print(f"server_version = {server_version}", flush=True)
 
     upgrade = subprocess.run(
         [sys.executable, "-m", "alembic", "upgrade", "head"],
@@ -163,9 +108,9 @@ def main() -> int:
     schema_text = inspector_dump(url)
     alembic_log = "\n".join(
         [
-            "# Command (repository root, embedded PostgreSQL 16)",
+            "# Command (repository root, PostgreSQL 16)",
             f"$ DATABASE_URL={MASK_URL} python -m alembic upgrade head",
-            f"# server_version: {server_version}",
+            f"# server_version: {version}",
             f"# exit code: {upgrade.returncode}",
             "# --- alembic output ---",
             upgrade_text.strip(),
@@ -174,11 +119,13 @@ def main() -> int:
             "",
         ]
     )
-    (CHECKS / "alembic-upgrade.log").write_text(
-        mask(alembic_log, url, host), encoding="utf-8"
-    )
+    (CHECKS / "alembic-upgrade.log").write_text(mask(alembic_log, url), encoding="utf-8")
     print("alembic upgrade exit code:", upgrade.returncode, flush=True)
-    print("tables:", [line for line in schema_text.splitlines() if line.startswith("TABLE ")], flush=True)
+    print(
+        "tables:",
+        [line for line in schema_text.splitlines() if line.startswith("TABLE ")],
+        flush=True,
+    )
 
     started = time.time()
     tests = subprocess.run(
@@ -194,17 +141,16 @@ def main() -> int:
     pytest_text = (tests.stdout or "") + (tests.stderr or "")
     pytest_log = "\n".join(
         [
-            "# Command (repository root, embedded PostgreSQL 16)",
+            "# Command (repository root, PostgreSQL 16)",
             f"$ DATABASE_URL={MASK_URL} python -m pytest -v",
+            f"# server_version: {version}",
             f"# elapsed={elapsed:.1f}s",
             "# --- pytest output ---",
             pytest_text.strip(),
             "",
         ]
     )
-    (CHECKS / "pytest-pg16.log").write_text(
-        mask(pytest_log, url, host), encoding="utf-8"
-    )
+    (CHECKS / "pytest-postgres.log").write_text(mask(pytest_log, url), encoding="utf-8")
     print("pytest exit code:", tests.returncode, f"elapsed={elapsed:.1f}s", flush=True)
     print((pytest_text.strip().splitlines() or [""])[-1], flush=True)
     return 0 if upgrade.returncode == 0 and tests.returncode == 0 else 1

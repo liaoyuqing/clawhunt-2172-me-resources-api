@@ -1,0 +1,50 @@
+# Command (repository root, PostgreSQL 16)
+$ DATABASE_URL=postgresql+psycopg://USER:PASSWORD@PG16_HOST:PORT/DATABASE python -m pytest -v
+# server_version: 16.16
+# elapsed=72.7s
+# --- pytest output ---
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-8.3.4, pluggy-1.7.0 -- E:\AI接单\Clawhunt-3\delivery\work\2172\venv-clean-2172\Scripts\python.exe
+cachedir: .pytest_cache
+database: sqlalchemy.dialects.postgresql.psycopg.PGDialect_psycopg (PostgresqlImpl); server_version=16.16; database=dazi_test16; schema: alembic upgrade head
+rootdir: E:\AI接单\Clawhunt-3\delivery\work\2172\repo
+plugins: anyio-4.16.0
+collecting ... collected 27 items
+
+tests/test_delete.py::test_delete_draft_soft_deletes PASSED              [  3%]
+tests/test_delete.py::test_delete_non_draft_conflict PASSED              [  7%]
+tests/test_list.py::test_list_filters_by_status PASSED                   [ 11%]
+tests/test_list.py::test_list_cursor_pagination_walks_all PASSED         [ 14%]
+tests/test_list.py::test_list_invalid_cursor_returns_400 PASSED          [ 18%]
+tests/test_migrations.py::test_upgrade_head_builds_the_documented_schema PASSED [ 22%]
+tests/test_migrations.py::test_cli_upgrade_head_is_idempotent PASSED     [ 25%]
+tests/test_offline.py::test_offline_published_succeeds PASSED            [ 29%]
+tests/test_offline.py::test_offline_rejects_invalid_reason PASSED        [ 33%]
+tests/test_offline.py::test_offline_non_published_conflict PASSED        [ 37%]
+tests/test_permissions.py::test_member_cannot_offline_colleague_resource_404 PASSED [ 40%]
+tests/test_permissions.py::test_member_cannot_renew_colleague_resource_404 PASSED [ 44%]
+tests/test_permissions.py::test_member_cannot_delete_colleague_draft_404 PASSED [ 48%]
+tests/test_permissions.py::test_admin_can_operate_colleague_resource PASSED [ 51%]
+tests/test_permissions.py::test_member_own_resource_allowed PASSED       [ 55%]
+tests/test_permissions.py::test_unauthenticated_rejected PASSED          [ 59%]
+tests/test_permissions.py::test_created_by_me_semantics PASSED           [ 62%]
+tests/test_permissions.py::test_wrong_token_401 PASSED                   [ 66%]
+tests/test_privacy.py::test_list_item_has_only_connect_count PASSED      [ 70%]
+tests/test_privacy.py::test_privacy_holds_across_status_filter PASSED    [ 74%]
+tests/test_renew.py::test_renew_published_extends_expiry PASSED          [ 77%]
+tests/test_renew.py::test_renew_expired_returns_to_pending_review PASSED [ 81%]
+tests/test_renew.py::test_renew_invalid_days_rejected PASSED             [ 85%]
+tests/test_renew.py::test_renew_draft_conflict PASSED                    [ 88%]
+tests/test_summary.py::test_summary_counts_every_status PASSED           [ 92%]
+tests/test_summary.py::test_summary_deleted_resources_excluded PASSED    [ 96%]
+tests/test_summary.py::test_summary_scoped_to_org PASSED                 [100%]
+
+============================== warnings summary ===============================
+..\venv-clean-2172\Lib\site-packages\starlette\testclient.py:40
+  E:\AI接单\Clawhunt-3\delivery\work\2172\venv-clean-2172\Lib\site-packages\starlette\testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================== 27 passed, 1 warning in 69.70s (0:01:09) ===================
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.

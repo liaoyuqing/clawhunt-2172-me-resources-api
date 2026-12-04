@@ -6,7 +6,7 @@
 openapi: 3.1.0
 info:
   title: Member Mini-program Me-Resources API
-  version: 1.0.0
+  version: 1.1.0
 paths:
   /api/mini/me/resources/summary:
     get:

@@ -61,8 +61,8 @@ def run_migrations_online() -> None:
     """Run against a live database connection.
 
     When the caller (application startup or the test fixtures) already holds a
-    connection, Alembic reuses it; this is what keeps an in-memory SQLite
-    database alive for the whole process.
+    connection, Alembic reuses it; the migration then commits with the
+    caller's transaction instead of opening a second connection.
     """
     connection = config.attributes.get("connection")
     if connection is not None:

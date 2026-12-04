@@ -1,0 +1,60 @@
+# Clean-venv reproduction (Windows, Python 3.11.9, PostgreSQL 16.16)
+# Fresh venv created with: python -m venv venv-clean-2172 (no packages preinstalled)
+
+$ pip install -r requirements.txt
+Successfully installed Mako-1.4.3 MarkupSafe-3.0.4 SQLAlchemy-2.0.36 alembic-1.14.0 annotated-types-0.8.0 anyio-4.16.0 certifi-2026.11.20 click-8.5.1 colorama-0.4.6 fastapi-0.115.6 greenlet-3.5.6 h11-0.16.0 httpcore-1.0.9 httpx-0.28.1 idna-3.21 iniconfig-2.3.1 packaging-26.4 pluggy-1.7.0 psycopg-3.2.3 psycopg-binary-3.2.3 pydantic-2.10.4 pydantic-core-2.27.2 pytest-8.3.4 starlette-0.41.3 typing-extensions-4.16.0 tzdata-2026.6 uvicorn-0.34.0
+# exit code: 0
+
+$ DATABASE_URL=postgresql+psycopg://USER:PASSWORD@PG16_HOST:PORT/DATABASE python -m alembic upgrade head
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001, Create the member-space resource tables (order 2172 baseline).
+# exit code: 0
+
+$ DATABASE_URL=postgresql+psycopg://USER:PASSWORD@PG16_HOST:PORT/DATABASE python -m pytest -v
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-8.3.4, pluggy-1.7.0 -- <workdir>\venv-clean-2172\Scripts\python.exe
+cachedir: .pytest_cache
+database: sqlalchemy.dialects.postgresql.psycopg.PGDialect_psycopg (PostgresqlImpl); server_version=16.16; database=dazi_test16; schema: alembic upgrade head
+rootdir: <workdir>\repo
+plugins: anyio-4.16.0
+collecting ... collected 27 items
+
+tests/test_delete.py::test_delete_draft_soft_deletes PASSED              [  3%]
+tests/test_delete.py::test_delete_non_draft_conflict PASSED              [  7%]
+tests/test_list.py::test_list_filters_by_status PASSED                   [ 11%]
+tests/test_list.py::test_list_cursor_pagination_walks_all PASSED         [ 14%]
+tests/test_list.py::test_list_invalid_cursor_returns_400 PASSED          [ 18%]
+tests/test_migrations.py::test_upgrade_head_builds_the_documented_schema PASSED [ 22%]
+tests/test_migrations.py::test_cli_upgrade_head_is_idempotent PASSED     [ 25%]
+tests/test_offline.py::test_offline_published_succeeds PASSED            [ 29%]
+tests/test_offline.py::test_offline_rejects_invalid_reason PASSED        [ 33%]
+tests/test_offline.py::test_offline_non_published_conflict PASSED        [ 37%]
+tests/test_permissions.py::test_member_cannot_offline_colleague_resource_404 PASSED [ 40%]
+tests/test_permissions.py::test_member_cannot_renew_colleague_resource_404 PASSED [ 44%]
+tests/test_permissions.py::test_member_cannot_delete_colleague_draft_404 PASSED [ 48%]
+tests/test_permissions.py::test_admin_can_operate_colleague_resource PASSED [ 51%]
+tests/test_permissions.py::test_member_own_resource_allowed PASSED       [ 55%]
+tests/test_permissions.py::test_unauthenticated_rejected PASSED          [ 59%]
+tests/test_permissions.py::test_created_by_me_semantics PASSED           [ 62%]
+tests/test_permissions.py::test_wrong_token_401 PASSED                   [ 66%]
+tests/test_privacy.py::test_list_item_has_only_connect_count PASSED      [ 70%]
+tests/test_privacy.py::test_privacy_holds_across_status_filter PASSED    [ 74%]
+tests/test_renew.py::test_renew_published_extends_expiry PASSED          [ 77%]
+tests/test_renew.py::test_renew_expired_returns_to_pending_review PASSED [ 81%]
+tests/test_renew.py::test_renew_invalid_days_rejected PASSED             [ 85%]
+tests/test_renew.py::test_renew_draft_conflict PASSED                    [ 88%]
+tests/test_summary.py::test_summary_counts_every_status PASSED           [ 92%]
+tests/test_summary.py::test_summary_deleted_resources_excluded PASSED    [ 96%]
+tests/test_summary.py::test_summary_scoped_to_org PASSED                 [100%]
+
+============================== warnings summary ===============================
+..\venv-clean-2172\Lib\site-packages\starlette\testclient.py:40
+  <workdir>\venv-clean-2172\Lib\site-packages\starlette\testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================== 27 passed, 1 warning in 66.38s (0:01:06) ===================
+# exit code: 0

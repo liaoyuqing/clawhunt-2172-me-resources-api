@@ -14,9 +14,8 @@ from .api import router
 async def lifespan(app: FastAPI):
     """Bring the schema to the latest revision before serving traffic.
 
-    Running the migration chain at startup keeps the offline SQLite path
-    usable without extra steps; on PostgreSQL the deployment pipeline runs
-    ``alembic upgrade head`` first and this call is a no-op.
+    The deployment pipeline runs ``alembic upgrade head`` first; this call is
+    then a no-op and the two sources of truth cannot drift.
     """
     database.init_db()
     database.upgrade_schema(database.engine)

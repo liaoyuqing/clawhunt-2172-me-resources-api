@@ -1,0 +1,26 @@
+# Backend guard — the suite only runs against PostgreSQL 16
+#
+# tests/conftest.py raises pytest.UsageError before any test is collected when
+# DATABASE_URL does not point at a PostgreSQL server, so a green run cannot be
+# produced on an in-memory SQLite database or with the variable unset.
+
+$ DATABASE_URL=sqlite:// python -m pytest -q
+ImportError while loading conftest 'tests/conftest.py'
+tests/conftest.py:32: in <module>
+    raise pytest.UsageError(
+E   _pytest.config.exceptions.UsageError: This suite verifies the PostgreSQL 16 path.
+    Set DATABASE_URL to a postgresql+psycopg:// URL for a writable database (see README)
+    and re-run; no other backend is accepted.
+exit code: 4
+
+$ env -u DATABASE_URL python -m pytest -q
+ImportError while loading conftest 'tests/conftest.py'
+tests/conftest.py:32: in <module>
+    raise pytest.UsageError(
+E   _pytest.config.exceptions.UsageError: This suite verifies the PostgreSQL 16 path.
+    Set DATABASE_URL to a postgresql+psycopg:// URL for a writable database (see README)
+    and re-run; no other backend is accepted.
+exit code: 4
+
+# Note: pytest exits 4 (usage error) for both cases; no test is collected and no
+# connection attempt is made. The PostgreSQL 16 run is in docs/checks/pytest-postgres.log.

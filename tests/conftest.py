@@ -1,14 +1,12 @@
-"""Test fixtures for both supported database paths.
+"""Fixtures for the PostgreSQL 16 verification suite.
 
 The schema always comes from ``alembic upgrade head`` — no fixture calls
-``Base.metadata.create_all`` any more, so a test can never pass against a
-table structure that the migration chain does not produce.
+``Base.metadata.create_all`` — so a test can never pass against a table
+structure that the migration chain does not produce.
 
-* PostgreSQL 16 (primary): set ``DATABASE_URL`` (or ``TEST_DATABASE_URL``) to a
-  ``postgresql+psycopg://`` URL. The chain runs once per session and every
-  test starts from truncated tables.
-* SQLite in-memory (optional offline fast path): used when no PostgreSQL URL
-  is configured; a fresh shared connection is migrated per test.
+PostgreSQL 16 is mandatory: ``DATABASE_URL`` (or ``TEST_DATABASE_URL``) must be
+a ``postgresql+psycopg://`` URL. If it is missing or points somewhere else the
+suite stops immediately instead of quietly running on a different backend.
 """
 
 from __future__ import annotations
@@ -19,14 +17,23 @@ from datetime import timedelta
 
 # Configure the required variables before importing the application.
 os.environ.setdefault("APP_AUTH_TOKEN", "dummy-token")
-os.environ.setdefault("DATABASE_URL", "sqlite://")
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
+
+DATABASE_URL = (
+    os.environ.get("TEST_DATABASE_URL") or os.environ.get("DATABASE_URL") or ""
+).strip()
+
+if not DATABASE_URL.startswith(("postgresql", "postgres")):
+    raise pytest.UsageError(
+        "This suite verifies the PostgreSQL 16 path. Set DATABASE_URL to a "
+        "postgresql+psycopg:// URL for a writable database (see README) and "
+        "re-run; no other backend is accepted."
+    )
 
 from app import main
 from app.database import get_db, upgrade_schema
@@ -40,13 +47,6 @@ ADMIN_ID = "user-admin"
 MEMBER_ID = "user-member"
 COLLEAGUE_ID = "user-colleague"
 
-DATABASE_URL = (
-    os.environ.get("TEST_DATABASE_URL")
-    or os.environ.get("DATABASE_URL")
-    or "sqlite://"
-)
-IS_POSTGRES = DATABASE_URL.startswith(("postgresql", "postgres"))
-
 
 @functools.lru_cache(maxsize=1)
 def postgres_engine() -> Engine:
@@ -58,11 +58,6 @@ def postgres_engine() -> Engine:
 
 def pytest_report_header(config) -> str:
     """Record which backend and which server build the suite actually ran on."""
-    if not IS_POSTGRES:
-        return (
-            "database: sqlite in-memory (optional offline path); "
-            "schema: alembic upgrade head"
-        )
     engine = postgres_engine()
     impl = f"{type(engine.dialect).__module__}.{type(engine.dialect).__name__}"
     with engine.connect() as connection:
@@ -90,34 +85,16 @@ def _new_session(engine: Engine):
 
 @pytest.fixture()
 def db_session():
-    if IS_POSTGRES:
-        engine = postgres_engine()
-        with engine.begin() as connection:
-            connection.execute(
-                text(
-                    "TRUNCATE TABLE resource_intents, resources "
-                    "RESTART IDENTITY CASCADE"
-                )
-            )
-        session = _new_session(engine)
-        try:
-            yield session
-        finally:
-            session.close()
-        return
-
-    engine = create_engine(
-        "sqlite://",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
-    )
-    upgrade_schema(engine)
+    engine = postgres_engine()
+    with engine.begin() as connection:
+        connection.execute(
+            text("TRUNCATE TABLE resource_intents, resources RESTART IDENTITY CASCADE")
+        )
     session = _new_session(engine)
     try:
         yield session
     finally:
         session.close()
-        engine.dispose()
 
 
 @pytest.fixture()

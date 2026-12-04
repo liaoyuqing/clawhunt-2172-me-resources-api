@@ -1,6 +1,6 @@
-# Command (repository root, embedded PostgreSQL 16)
-$ DATABASE_URL=postgresql+psycopg://<embedded-pg16>/clawhunt_2172 python -m alembic upgrade head
-# server_version: 16.2
+# Command (repository root, PostgreSQL 16)
+$ DATABASE_URL=postgresql+psycopg://USER:PASSWORD@PG16_HOST:PORT/DATABASE python -m alembic upgrade head
+# server_version: 16.16
 # exit code: 0
 # --- alembic output ---
 INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
