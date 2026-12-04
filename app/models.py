@@ -5,12 +5,38 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, Integer, String
+from sqlalchemy import DateTime, Enum, Integer, String
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+#: Canonical lifecycle states of a resource. The same tuple backs the database
+#: constraint (see alembic/versions/0001_create_me_resources.py) and the API
+#: filter enum, so the allowed values cannot drift between layers.
+RESOURCE_STATUSES = (
+    "draft",
+    "pending_review",
+    "published",
+    "rejected",
+    "offline",
+    "expired",
+)
+
+
+def status_enum() -> Enum:
+    """Portable enum column type.
+
+    ``native_enum=False`` renders a VARCHAR plus a CHECK constraint on every
+    dialect, so PostgreSQL 16 and SQLite enforce exactly the same value set.
+    """
+    return Enum(
+        *RESOURCE_STATUSES,
+        name="resource_status",
+        native_enum=False,
+        create_constraint=True,
+    )
 
 
 def utcnow() -> datetime:
-    """Naive UTC timestamp, stored consistently in SQLite."""
+    """Naive UTC timestamp, stored consistently across both backends."""
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
@@ -27,7 +53,7 @@ class Resource(Base):
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     type: Mapped[str] = mapped_column(String(32), nullable=False)
     category: Mapped[str] = mapped_column(String(64), nullable=False)
-    status: Mapped[str] = mapped_column(String(32), nullable=False, default="draft")
+    status: Mapped[str] = mapped_column(status_enum(), nullable=False, default="draft")
     reject_reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
     view_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     # Aggregated count only; individual initiator records live in ResourceIntent.
@@ -42,7 +68,7 @@ class Resource(Base):
 
 class ResourceIntent(Base):
     """Inbound connection intents. Contains initiator identity that must never
-    be exposed through the \"my resources\" list endpoint."""
+    be exposed through the "my resources" list endpoint."""
 
     __tablename__ = "resource_intents"
 

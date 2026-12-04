@@ -1,0 +1,39 @@
+# Command (repository root, embedded PostgreSQL 16)
+$ DATABASE_URL=postgresql+psycopg://<embedded-pg16>/clawhunt_2172 python -m alembic upgrade head
+# server_version: 16.2
+# exit code: 0
+# --- alembic output ---
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001, Create the member-space resource tables (order 2172 baseline).
+# --- schema after upgrade (SQLAlchemy inspector) ---
+TABLE alembic_version
+  COLUMN version_num VARCHAR(32) nullable=False default=None
+TABLE resource_intents
+  COLUMN id VARCHAR(36) nullable=False default=None
+  COLUMN resource_id VARCHAR(36) nullable=False default=None
+  COLUMN initiator_name VARCHAR(120) nullable=False default=None
+  COLUMN initiator_phone VARCHAR(32) nullable=False default=None
+  COLUMN initiator_company VARCHAR(120) nullable=True default=None
+  COLUMN created_at TIMESTAMP nullable=False default=None
+  INDEX ix_resource_intents_resource_id ['resource_id'] unique=False
+TABLE resources
+  COLUMN id VARCHAR(36) nullable=False default=None
+  COLUMN org_id VARCHAR(64) nullable=False default=None
+  COLUMN site_id VARCHAR(64) nullable=True default=None
+  COLUMN title VARCHAR(200) nullable=False default=None
+  COLUMN type VARCHAR(32) nullable=False default=None
+  COLUMN category VARCHAR(64) nullable=False default=None
+  COLUMN status VARCHAR(14) nullable=False default='draft'::character varying
+  COLUMN reject_reason VARCHAR(500) nullable=True default=None
+  COLUMN view_count INTEGER nullable=False default=0
+  COLUMN connect_count INTEGER nullable=False default=0
+  COLUMN published_at TIMESTAMP nullable=True default=None
+  COLUMN expire_at TIMESTAMP nullable=True default=None
+  COLUMN created_by VARCHAR(64) nullable=False default=None
+  COLUMN created_at TIMESTAMP nullable=False default=None
+  COLUMN updated_at TIMESTAMP nullable=False default=None
+  COLUMN deleted_at TIMESTAMP nullable=True default=None
+  INDEX ix_resources_created_by ['created_by'] unique=False
+  INDEX ix_resources_org_id ['org_id'] unique=False
+  CHECK resource_status: status::text = ANY (ARRAY['draft'::character varying, 'pending_review'::character varying, 'published'::character varying, 'rejected'::character varying, 'offline'::character varying, 'expired'::character varying]::text[])

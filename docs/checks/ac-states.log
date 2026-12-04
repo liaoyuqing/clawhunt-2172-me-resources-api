@@ -16,3 +16,7 @@ AC3 | 状态过滤下隐私 | 过滤结果同样不含发起人信息 | 不含�
 附加 | 非法 cursor | 400 | 400 | tests/test_list.py::test_list_invalid_cursor_returns_400
 附加 | cursor 分页遍历 | 5 条分 3 页无重复无遗漏 | 5 条唯一 id，3 页 | tests/test_list.py::test_list_cursor_pagination_walks_all
 AC3 | created_by_me 语义 | 管理员查看同事资源时 false、本人查看自己资源时 true | 分别为 false / true | tests/test_permissions.py::test_created_by_me_semantics
+附加 | Alembic 迁移链建表 | 空库执行 alembic upgrade head 后 resources / resource_intents / alembic_version 三表存在，统一字段（id/org_id/site_id/created_at/created_by/updated_at/deleted_at）与 status CHECK 齐备 | upgrade 返回 0；alembic 输出 "Running upgrade  -> 0001"；inspector 导出 3 表 / 16 列 / 3 索引 / 1 个 status CHECK；alembic_version=0001 | tests/test_migrations.py::test_upgrade_head_builds_the_documented_schema；docs/checks/alembic-upgrade.log
+附加 | 迁移 CLI 幂等 | 连续两次 alembic upgrade head 均返回 0，第二次不产生新升级 | 两次 rc=0，第二次输出无 Running upgrade | tests/test_migrations.py::test_cli_upgrade_head_is_idempotent
+附加 | PostgreSQL 16 全套用例 | DATABASE_URL 指向 PostgreSQL 16.2 时 AC1/AC2/AC3 全部用例通过 | 27 passed；header 行 sqlalchemy.dialects.postgresql.psycopg.PGDialect_psycopg (PostgresqlImpl) server_version=16.2 | docs/checks/pytest-pg16.log
+附加 | 双后端一致 | 同一套用例在 PG16 与 SQLite 内存库结果一致 | 两处均 27 passed（PG16 4.3s / SQLite 5.7s） | docs/checks/pytest-pg16.log + docs/checks/pytest.log

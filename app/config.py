@@ -15,14 +15,21 @@ class Settings:
 def get_settings() -> Settings:
     """Read configuration from the environment.
 
-    The auth token has no built-in default: a missing value raises so the
-    process exits instead of silently running with a guessable credential.
+    Both values are required: there is no built-in default, so a process that
+    is started without an explicit configuration exits instead of silently
+    falling back to a guessable credential or an unintended local database.
     """
-    database_url = os.getenv("DATABASE_URL", "sqlite://")
+    database_url = os.getenv("DATABASE_URL")
     auth_token = os.getenv("APP_AUTH_TOKEN")
-    if not auth_token:
+    missing = [
+        name
+        for name, value in (("DATABASE_URL", database_url), ("APP_AUTH_TOKEN", auth_token))
+        if not value
+    ]
+    if missing:
         raise RuntimeError(
-            "APP_AUTH_TOKEN environment variable is required; "
-            "refusing to start without an explicitly configured token."
+            "Missing required environment variable(s): "
+            + ", ".join(missing)
+            + "; see .env.example. Refusing to start with implicit defaults."
         )
     return Settings(database_url=database_url, auth_token=auth_token)
