@@ -1,5 +1,6 @@
-# Optional extra dependencies for the PostgreSQL 16 evidence path.
-# scripts/pg16_verify.py starts an embedded PostgreSQL 16 (no external service).
-# The application itself and the SQLite test path only need requirements.txt.
--r requirements.txt
-pgserver==0.1.4
+# Historical filename kept for continuity.
+#
+# Dependencies are installed from requirements.txt, which already pins psycopg 3
+# (the PostgreSQL driver). The PostgreSQL 16 instance is not bundled: point
+# DATABASE_URL at your own PostgreSQL 16 server before running migrations or
+# tests. There is no separate PostgreSQL-only requirement set to install.

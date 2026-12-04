@@ -1,8 +1,72 @@
-$ python scripts/pg16_verify.py
-# clean venv installed only from requirements-pg.txt
-server_version = 16.2
-alembic upgrade exit code: 0
-tables: ['TABLE alembic_version', 'TABLE resource_intents', 'TABLE resources']
-pytest exit code: 0 elapsed=10.8s
+# Historical filename kept for continuity; identical to docs/checks/clean-venv.log (current PostgreSQL 16 run).
+# Clean-venv reproduction (Windows, Python 3.11.9, PostgreSQL 16.16)
+# Fresh venv created with: python -m venv venv-clean-2172 (no packages preinstalled)
+
+$ pip install -r requirements.txt
+Successfully installed Mako-1.4.3 MarkupSafe-3.0.4 SQLAlchemy-2.0.36 alembic-1.14.0 annotated-types-0.8.0 anyio-4.16.0 certifi-2026.11.20 click-8.5.1 colorama-0.4.6 fastapi-0.115.6 greenlet-3.5.6 h11-0.16.0 httpcore-1.0.9 httpx-0.28.1 idna-3.21 iniconfig-2.3.1 packaging-26.4 pluggy-1.7.0 psycopg-3.2.3 psycopg-binary-3.2.3 pydantic-2.10.4 pydantic-core-2.27.2 pytest-8.3.4 starlette-0.41.3 typing-extensions-4.16.0 tzdata-2026.6 uvicorn-0.34.0
+# exit code: 0
+
+$ DATABASE_URL=postgresql+psycopg://USER:PASSWORD@PG16_HOST:PORT/DATABASE python -m alembic upgrade head
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
 INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001, Create the member-space resource tables (order 2172 baseline).
+# exit code: 0
+
+$ DATABASE_URL=postgresql+psycopg://USER:PASSWORD@PG16_HOST:PORT/DATABASE python -m pytest -v
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-8.3.4, pluggy-1.7.0 -- <workdir>\venv-clean-2172\Scripts\python.exe
+cachedir: .pytest_cache
+database: sqlalchemy.dialects.postgresql.psycopg.PGDialect_psycopg (PostgresqlImpl); server_version=16.16; database=dazi_test16; schema: alembic upgrade head
+rootdir: <workdir>\repo
+plugins: anyio-4.16.0
+collecting ... collected 38 items
+
+tests/test_delete.py::test_delete_draft_soft_deletes PASSED              [  2%]
+tests/test_delete.py::test_delete_non_draft_conflict PASSED              [  5%]
+tests/test_identity_token.py::test_valid_signed_identity_is_accepted PASSED [  7%]
+tests/test_identity_token.py::test_admin_identity_from_signed_token_can_operate PASSED [ 10%]
+tests/test_identity_token.py::test_tampered_user_id_is_rejected PASSED   [ 13%]
+tests/test_identity_token.py::test_tampered_role_is_rejected PASSED      [ 15%]
+tests/test_identity_token.py::test_expired_token_is_rejected PASSED      [ 18%]
+tests/test_identity_token.py::test_missing_identity_token_is_rejected PASSED [ 21%]
+tests/test_identity_token.py::test_plaintext_identity_headers_are_ignored PASSED [ 23%]
+tests/test_identity_token.py::test_token_from_another_key_is_rejected PASSED [ 26%]
+tests/test_identity_token.py::test_rejected_identity_has_no_side_effect PASSED [ 28%]
+tests/test_identity_token.py::test_expiry_boundary_is_exact PASSED       [ 31%]
+tests/test_identity_token.py::test_gateway_issued_token_matches_documented_format PASSED [ 34%]
+tests/test_list.py::test_list_filters_by_status PASSED                   [ 36%]
+tests/test_list.py::test_list_cursor_pagination_walks_all PASSED         [ 39%]
+tests/test_list.py::test_list_invalid_cursor_returns_400 PASSED          [ 42%]
+tests/test_migrations.py::test_upgrade_head_builds_the_documented_schema PASSED [ 44%]
+tests/test_migrations.py::test_cli_upgrade_head_is_idempotent PASSED     [ 47%]
+tests/test_offline.py::test_offline_published_succeeds PASSED            [ 50%]
+tests/test_offline.py::test_offline_rejects_invalid_reason PASSED        [ 52%]
+tests/test_offline.py::test_offline_non_published_conflict PASSED        [ 55%]
+tests/test_permissions.py::test_member_cannot_offline_colleague_resource_404 PASSED [ 57%]
+tests/test_permissions.py::test_member_cannot_renew_colleague_resource_404 PASSED [ 60%]
+tests/test_permissions.py::test_member_cannot_delete_colleague_draft_404 PASSED [ 63%]
+tests/test_permissions.py::test_admin_can_operate_colleague_resource PASSED [ 65%]
+tests/test_permissions.py::test_member_own_resource_allowed PASSED       [ 68%]
+tests/test_permissions.py::test_unauthenticated_rejected PASSED          [ 71%]
+tests/test_permissions.py::test_created_by_me_semantics PASSED           [ 73%]
+tests/test_permissions.py::test_wrong_token_401 PASSED                   [ 76%]
+tests/test_privacy.py::test_list_item_has_only_connect_count PASSED      [ 78%]
+tests/test_privacy.py::test_privacy_holds_across_status_filter PASSED    [ 81%]
+tests/test_renew.py::test_renew_published_extends_expiry PASSED          [ 84%]
+tests/test_renew.py::test_renew_expired_returns_to_pending_review PASSED [ 86%]
+tests/test_renew.py::test_renew_invalid_days_rejected PASSED             [ 89%]
+tests/test_renew.py::test_renew_draft_conflict PASSED                    [ 92%]
+tests/test_summary.py::test_summary_counts_every_status PASSED           [ 94%]
+tests/test_summary.py::test_summary_deleted_resources_excluded PASSED    [ 97%]
+tests/test_summary.py::test_summary_scoped_to_org PASSED                 [100%]
+
+============================== warnings summary ===============================
+..\venv-clean-2172\Lib\site-packages\starlette\testclient.py:40
+  <workdir>\venv-clean-2172\Lib\site-packages\starlette\testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================== 38 passed, 1 warning in 64.12s (0:01:04) ===================
 # exit code: 0

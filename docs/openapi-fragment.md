@@ -6,7 +6,7 @@
 openapi: 3.1.0
 info:
   title: Member Mini-program Me-Resources API
-  version: 1.1.0
+  version: 1.2.0
 paths:
   /api/mini/me/resources/summary:
     get:
@@ -14,9 +14,7 @@ paths:
       summary: 各状态数量统计
       parameters:
         - { name: X-Auth-Token, in: header, required: true, schema: { type: string } }
-        - { name: X-User-Id, in: header, required: true, schema: { type: string } }
-        - { name: X-Org-Id, in: header, required: true, schema: { type: string } }
-        - { name: X-User-Role, in: header, required: false, schema: { type: string, enum: [member, admin] } }
+        - { name: X-User-Token, in: header, required: true, description: "base64url(uid|org_id|role|exp).base64url(HMAC-SHA256)，缺失/篡改/过期均 401", schema: { type: string } }
       responses:
         '200':
           description: 各状态数量
@@ -32,8 +30,7 @@ paths:
         - { name: cursor, in: query, required: false, schema: { type: string } }
         - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
         - { name: X-Auth-Token, in: header, required: true, schema: { type: string } }
-        - { name: X-User-Id, in: header, required: true, schema: { type: string } }
-        - { name: X-Org-Id, in: header, required: true, schema: { type: string } }
+        - { name: X-User-Token, in: header, required: true, description: "base64url(uid|org_id|role|exp).base64url(HMAC-SHA256)，缺失/篡改/过期均 401", schema: { type: string } }
       responses:
         '200':
           description: 分页结果

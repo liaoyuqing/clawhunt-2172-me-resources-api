@@ -24,7 +24,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Member Mini-program Me-Resources API",
-    version="1.1.0",
+    version="1.2.0",
     lifespan=lifespan,
 )
 app.include_router(router)

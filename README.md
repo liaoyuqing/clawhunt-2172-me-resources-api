@@ -14,8 +14,29 @@
 | POST | `/api/mini/me/resources/{id}/renew` | 续期 30/60/90 天（`published` 直接延长；`expired` 续期后回到 `pending_review`） |
 | DELETE | `/api/mini/me/resources/{id}` | 只能删除 `draft`（软删除），其他状态返回 409 |
 
-权限模型：企业管理员（`X-User-Role: admin`）可操作本企业全部资源；普通成员只能操作自己创建的资源。
+权限模型：企业管理员可操作本企业全部资源；普通成员只能操作自己创建的资源。
 越权访问一律返回 **404**（不是 403），避免泄漏资源是否存在。
+
+## 鉴权与身份（签名凭据，不信任明文身份头）
+
+每个请求需要两个头：
+
+- `X-Auth-Token`：服务级共享令牌，与 `APP_AUTH_TOKEN` 常量时间比较；它只证明调用方可以访问本服务。
+- `X-User-Token`：网关注册/登录后签发的**签名身份凭据**，内容为 `uid|org_id|role|exp`，外层是
+  `base64url(payload) + "." + base64url(HMAC-SHA256(key, payload))`，签名密钥由 `APP_AUTH_TOKEN` 派生
+  （`HMAC-SHA256(APP_AUTH_TOKEN, "me-resources/identity/v1")`，见 `app/identity.py`）。
+
+服务端对每个请求先验签、再校验过期（`exp` 为 Unix 秒，精确到秒），签名缺失、被篡改、由其它密钥签发或已过期
+一律返回 **401** 且不产生任何业务副作用；明文 `X-User-Id` / `X-Org-Id` / `X-User-Role` 不再被读取，调用方无法自封管理员。
+
+本地联调可用同一 `APP_AUTH_TOKEN` 签发身份：
+
+```bash
+APP_AUTH_TOKEN=<secret> python scripts/mint_identity.py --user-id user-1 --org-id org-alpha --role member
+```
+
+生产环境把 `app/identity.py` 的 `decode_identity()` 换成统一身份服务的 JWT 校验（同样校验签名与过期）即可，
+`CurrentUser` 与权限判定无需改动；共享密钥的轮换与吊销不在本单范围。
 
 ## 数据库与迁移（PostgreSQL 16）
 
@@ -68,7 +89,7 @@ alembic upgrade head --sql    # 只打印 DDL，不连库
 
 所有配置只从环境变量读取，仓库不包含任何口令字面量，也不提供默认口令回退。变量名见 `.env.example`：
 
-- `APP_AUTH_TOKEN`（必填）：接口鉴权令牌。缺失时进程直接报错退出。
+- `APP_AUTH_TOKEN`（必填）：服务级共享令牌，同时用于派生 `X-User-Token` 的签名密钥。缺失时进程直接报错退出。
 - `DATABASE_URL`（必填）：SQLAlchemy 连接串，指向 PostgreSQL 16，例如 `postgresql+psycopg://USER:PASSWORD@HOST:PORT/DATABASE`。
   若目标实例用独立 schema 隔离，可在连接串里带上 `options=-csearch_path%3DSCHEMA`，口令中的 `#` 等字符按 URL 规则编码。
 
@@ -111,9 +132,10 @@ $env:APP_AUTH_TOKEN = "your-token"
 .\\.venv\\Scripts\\python.exe -m pytest -v
 ```
 
-当前 27 个用例：summary 六状态计数与租户隔离、状态过滤、cursor 分页遍历与非法 cursor、下架与枚举校验、
-两种续期分支、删除草稿与 409、成员/管理员越权语义、`created_by_me`、列表项字段白名单与隐私哨兵，
-以及 Alembic 建表与 CLI 幂等两条迁移用例。
+当前 38 个用例：summary 六状态计数与租户隔离、状态过滤、cursor 分页遍历与非法 cursor、下架与枚举校验、
+两种续期分支、删除草稿与 409、成员/管理员越权语义、`created_by_me`、列表项字段白名单与隐私哨兵、
+Alembic 建表与 CLI 幂等两条迁移用例，以及 11 条签名身份用例（合法通过、篡改 uid/角色、过期、缺凭据、
+明文头被忽略、其它密钥签发、401 无副作用、过期边界、令牌格式）。
 
 pytest 的会话头会打印实际后端与版本，例如：
 
@@ -125,11 +147,16 @@ database: sqlalchemy.dialects.postgresql.psycopg.PGDialect_psycopg (PostgresqlIm
 
 | 文件 | 内容 |
 | --- | --- |
-| `docs/checks/pytest-postgres.log` | PostgreSQL 16.16 上 `python -m pytest -v` 的原始输出（27 passed），含 `PostgresqlImpl` 与 `server_version=16.16` 头行 |
+| `docs/checks/pytest-postgres.log` | PostgreSQL 16.16 上 `python -m pytest -v` 的原始输出（38 passed，含 11 条签名身份用例），含 `PostgresqlImpl` 与 `server_version=16.16` 头行 |
 | `docs/checks/alembic-upgrade.log` | 空 schema 执行 `alembic upgrade head` 的原始输出 + inspector 导出的表结构（3 表 / 16 列 / 3 索引 / 1 个状态 CHECK） |
 | `docs/checks/ac-states.log` | 逐条 AC 的期望值与实测值、对应用例 |
 | `docs/checks/clean-venv.log` | 全新 venv 仅按 `requirements.txt` 安装后跑完整套用例的记录（pip → 迁移 → pytest，三段 exit 0） |
 | `docs/checks/backend-guard.log` | `DATABASE_URL=sqlite://` 与未设置 `DATABASE_URL` 两种情况的原始输出：均在收集用例前 exit 4，拒绝非 PostgreSQL 后端 |
+| `docs/checks/identity-token.log` | 签名身份用例的原始输出：合法签名 200，篡改 uid/角色、过期、缺凭据、明文头、异密钥均 401，且 401 无业务副作用 |
+| `docs/checks/pytest.log`、`docs/checks/pytest-pg16.log` | 历史文件名保留，内容为本次 PostgreSQL 16 全套用例原始输出的副本（与 `pytest-postgres.log` 同源） |
+| `docs/checks/pip-install.log` | 全新 venv 中 `python -m pip install -r requirements.txt` 的原始输出 |
+| `docs/checks/pg16-clean-venv.log` | 本次干净 venv 的 pip → 迁移 → 全套用例三段记录 |
+| `requirements-pg.txt` | 说明文件：依赖统一走 `requirements.txt`（含 `psycopg`），PostgreSQL 16 由 `DATABASE_URL` 指定 |
 
 ### 复现证据
 
@@ -156,7 +183,8 @@ app/
   database.py    SQLAlchemy 引擎/会话 + upgrade_schema()
   models.py      Resource / ResourceIntent 模型与状态枚举
   timeutils.py   expired 派生判定
-  auth.py        鉴权与租户/角色上下文
+  auth.py        共享令牌 + 签名身份的鉴权与租户/角色上下文
+  identity.py    X-User-Token 的签发/验签与过期校验
   schemas.py     Pydantic 响应模型
   service.py     业务逻辑与权限判定
   api.py         路由
@@ -166,12 +194,13 @@ alembic/
   versions/0001_create_me_resources.py  建表/索引/状态 CHECK
 tests/           pytest 用例（覆盖 AC1/AC2/AC3 与迁移链）
 docs/            OpenAPI 片段与 checks 证据
-scripts/         OpenAPI 导出、PostgreSQL 16 证据重跑
+scripts/         身份令牌签发、OpenAPI 导出、PostgreSQL 16 证据重跑
 ```
 
 ## 与其它工单的对接点
 
-- 认证：真实环境应由统一身份服务提供调用者 `user_id / org_id / role`；此处为请求头注入的接口桩。
+- 认证：真实环境由统一身份服务签发 JWT；把 `app/identity.py` 的 `decode_identity()` 换成其验签实现即可，
+  当前实现已做 HMAC 验签与过期校验，不接受任何明文身份头。
 - `expired` 状态：若资源对接模块后续回写 `status`，删除 `app/timeutils.py` 的派生逻辑即可无缝切换。
 - `connect_count`：真实计数由资源对接模块统计后落到 `resources.connect_count`；本服务只读该汇总值。
 - 迁移：后续工单追加 `alembic/versions/0002_*.py`，`down_revision` 指向 `0001`，即可并入同一条迁移链。

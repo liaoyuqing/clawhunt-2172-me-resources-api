@@ -24,13 +24,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CHECKS = ROOT / "docs" / "checks"
 MASK_URL = "postgresql+psycopg://USER:PASSWORD@PG16_HOST:PORT/DATABASE"
+WORKDIR = str(ROOT.parent)
 
 IPV4_PATTERN = re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}\b(?::\d+)?")
 
 
 def mask(text: str, url: str) -> str:
-    """Remove the connection string and any literal listener address."""
+    """Remove the connection string, the checkout path and listener addresses."""
     masked = text.replace(url, MASK_URL)
+    masked = masked.replace(WORKDIR, "<workdir>")
+    masked = masked.replace(str(ROOT), "<repo>")
     return IPV4_PATTERN.sub("<pg16-host>", masked)
 
 
@@ -150,10 +153,48 @@ def main() -> int:
             "",
         ]
     )
-    (CHECKS / "pytest-postgres.log").write_text(mask(pytest_log, url), encoding="utf-8")
+    pytest_body = mask(pytest_log, url)
+    (CHECKS / "pytest-postgres.log").write_text(pytest_body, encoding="utf-8")
+
+    # Historical filenames kept so old review links keep resolving; the body is
+    # the current PostgreSQL 16 run, never a stale SQLite run.
+    stale_note = (
+        "# Historical filename kept for continuity; the body below is the "
+        "current PostgreSQL 16 run, identical to docs/checks/pytest-postgres.log.\n"
+    )
+    for legacy in ("pytest.log", "pytest-pg16.log"):
+        (CHECKS / legacy).write_text(stale_note + pytest_body, encoding="utf-8")
+
+    identity = subprocess.run(
+        [sys.executable, "-m", "pytest", "tests/test_identity_token.py", "-v"],
+        cwd=str(ROOT),
+        env=env,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    identity_text = (identity.stdout or "") + (identity.stderr or "")
+    identity_log = "\n".join(
+        [
+            "# Command (repository root, PostgreSQL 16)",
+            f"$ DATABASE_URL={MASK_URL} python -m pytest tests/test_identity_token.py -v",
+            f"# server_version: {version}",
+            f"# exit code: {identity.returncode}",
+            "# --- pytest output ---",
+            identity_text.strip(),
+            "",
+        ]
+    )
+    (CHECKS / "identity-token.log").write_text(mask(identity_log, url), encoding="utf-8")
+    print("identity tests exit code:", identity.returncode, flush=True)
     print("pytest exit code:", tests.returncode, f"elapsed={elapsed:.1f}s", flush=True)
     print((pytest_text.strip().splitlines() or [""])[-1], flush=True)
-    return 0 if upgrade.returncode == 0 and tests.returncode == 0 else 1
+    return (
+        0
+        if upgrade.returncode == 0 and tests.returncode == 0 and identity.returncode == 0
+        else 1
+    )
 
 
 if __name__ == "__main__":

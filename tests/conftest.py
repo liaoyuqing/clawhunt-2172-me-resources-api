@@ -37,6 +37,7 @@ if not DATABASE_URL.startswith(("postgresql", "postgres")):
 
 from app import main
 from app.database import get_db, upgrade_schema
+from app.identity import encode_identity
 from app.models import Resource, ResourceIntent, utcnow
 
 # Read the token back so an outer harness may inject its own value.
@@ -69,12 +70,34 @@ def pytest_report_header(config) -> str:
     )
 
 
-def auth_headers(user_id: str, role: str = "member", org: str = ORG) -> dict[str, str]:
+def user_token(
+    user_id: str,
+    role: str = "member",
+    org: str = ORG,
+    ttl_seconds: int = 3600,
+    now: int | None = None,
+) -> str:
+    """Mint the signed identity the gateway would send (never hand-build it)."""
+    return encode_identity(
+        user_id,
+        org,
+        role,
+        ttl_seconds=ttl_seconds,
+        now=now,
+        auth_token=TOKEN,
+    )
+
+
+def auth_headers(
+    user_id: str,
+    role: str = "member",
+    org: str = ORG,
+    ttl_seconds: int = 3600,
+    now: int | None = None,
+) -> dict[str, str]:
     return {
         "X-Auth-Token": TOKEN,
-        "X-User-Id": user_id,
-        "X-Org-Id": org,
-        "X-User-Role": role,
+        "X-User-Token": user_token(user_id, role, org, ttl_seconds, now),
     }
 
 

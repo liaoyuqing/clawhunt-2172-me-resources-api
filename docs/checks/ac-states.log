@@ -11,14 +11,22 @@ AC2 | 普通成员删除同事草稿 | 404 | 404 | tests/test_permissions.py::te
 AC2 | 企业管理员操作同事资源 | 200 且成功下架 | 200，status=offline | tests/test_permissions.py::test_admin_can_operate_colleague_resource
 AC3 | 列表项无意向发起人信息 | 仅 connect_count，无任何发起人字段/值 | 键集精确等于文档集合；用例令汇总列=3 而明细行=2（断言 count==2），响应 connect_count=3 证明取汇总列；哨兵串 SENTINEL_NAME_XQZ / SENTINEL_PHONE_XQZ 在响应文本中均不存在 | tests/test_privacy.py::test_list_item_has_only_connect_count
 AC3 | 状态过滤下隐私 | 过滤结果同样不含发起人信息 | 不含姓名/电话 | tests/test_privacy.py::test_privacy_holds_across_status_filter
-附加 | 未认证访问（无 token） | 401 | 401 | tests/test_permissions.py::test_unauthenticated_rejected
-附加 | 错误 token 访问 | 401（身份头齐备也不放行） | 401 | tests/test_permissions.py::test_wrong_token_401
+附加 | 未认证访问（无 X-Auth-Token） | 401 | 401 | tests/test_permissions.py::test_unauthenticated_rejected
+附加 | 错误 X-Auth-Token | 401（签名身份齐备也不放行） | 401 | tests/test_permissions.py::test_wrong_token_401
 附加 | 非法 cursor | 400 | 400 | tests/test_list.py::test_list_invalid_cursor_returns_400
 附加 | cursor 分页遍历 | 5 条分 3 页无重复无遗漏 | 5 条唯一 id，3 页 | tests/test_list.py::test_list_cursor_pagination_walks_all
 AC3 | created_by_me 语义 | 管理员查看同事资源时 false、本人查看自己资源时 true | 分别为 false / true | tests/test_permissions.py::test_created_by_me_semantics
-附加 | Alembic 迁移链建表 | PostgreSQL 16 上新建一次性 schema（用后 DROP SCHEMA CASCADE）执行 alembic upgrade head 后 resources / resource_intents / alembic_version 三表存在，统一字段（id/org_id/site_id/created_at/created_by/updated_at/deleted_at）与 status CHECK 齐备 | upgrade 返回 0；alembic 输出 "Running upgrade  -> 0001"；inspector 导出 3 表 / 16 列 / 3 索引 / 1 个 status CHECK（六枚举值）；alembic_version=0001 | tests/test_migrations.py::test_upgrade_head_builds_the_documented_schema（同实例隔离 schema，断言方言为 postgresql）；docs/checks/alembic-upgrade.log（server_version 16.16）
+附加 | 签名身份合法 | 网关签发的 X-User-Token 验签与过期校验通过后放行 | 200；管理员签名令牌可下架同事资源 | tests/test_identity_token.py::test_valid_signed_identity_is_accepted、test_admin_identity_from_signed_token_can_operate（docs/checks/identity-token.log）
+附加 | 篡改身份/角色 | 改动 uid 或 role 但保留原签名 → 401 | 401；被拒请求不修改资源（published 仍为 published、草稿 deleted_at 仍为空） | tests/test_identity_token.py::test_tampered_user_id_is_rejected、test_tampered_role_is_rejected、test_rejected_identity_has_no_side_effect
+附加 | 过期身份 | exp<=当前秒即拒绝（边界精确到秒） | 401；now=1099 通过、now=1100 拒绝 | tests/test_identity_token.py::test_expired_token_is_rejected、test_expiry_boundary_is_exact
+附加 | 缺签名凭据/明文身份头 | 缺 X-User-Token，或自造 X-User-Id/X-Org-Id/X-User-Role=admin → 401 | 均 401，明文头完全不被读取 | tests/test_identity_token.py::test_missing_identity_token_is_rejected、test_plaintext_identity_headers_are_ignored
+附加 | 异密钥签发 | 用其它密钥签发的 token → 401 | 401 | tests/test_identity_token.py::test_token_from_another_key_is_rejected
+附加 | 令牌格式 | base64url(uid|org_id|role|exp) + . + base64url(HMAC-SHA256) | 载荷字段与文档一致，exp 在未来 | tests/test_identity_token.py::test_gateway_issued_token_matches_documented_format
+附加 | Alembic 迁移链建表 | PostgreSQL 16 上新建一次性 schema 执行 alembic upgrade head 后三表存在，统一字段与 status CHECK 齐备 | upgrade rc=0；alembic 输出 "Running upgrade  -> 0001"；inspector 导出 3 表 / 16 列 / 3 索引 / 1 个 status CHECK（六枚举值）；alembic_version=0001 | tests/test_migrations.py::test_upgrade_head_builds_the_documented_schema（同实例隔离 schema，断言方言为 postgresql）；docs/checks/alembic-upgrade.log（server_version 16.16）
 附加 | 迁移 CLI 幂等 | 连续两次 alembic upgrade head 均返回 0，第二次不产生新升级 | 两次 rc=0，第二次输出无 Running upgrade | tests/test_migrations.py::test_cli_upgrade_head_is_idempotent
-附加 | PostgreSQL 16 全套用例 | DATABASE_URL 指向 PostgreSQL 16.16 时 AC1/AC2/AC3 全部用例通过 | 27 passed, 1 warning in 69.70s；header 行 "database: sqlalchemy.dialects.postgresql.psycopg.PGDialect_psycopg (PostgresqlImpl); server_version=16.16; database=dazi_test16; schema: alembic upgrade head"；服务端实测 SHOW server_version = 16.16 | docs/checks/pytest-postgres.log
-附加 | 拒绝非 PostgreSQL 后端 | DATABASE_URL=sqlite:// 或未设置时用例不得运行，直接报错退出 | 两种情况均 pytest exit 4，UsageError 消息明确拒绝非 PostgreSQL 后端，未收集任何用例 | docs/checks/backend-guard.log + tests/conftest.py:32
-附加 | 干净环境可复现 | 全新空 venv 仅 pip install -r requirements.txt 后即可跑通迁移与全套 PG16 用例 | 见 docs/checks/clean-venv.log（pip 安装、alembic upgrade head、pytest -v 三段原始输出，exit 0） | docs/checks/clean-venv.log
-附加 | 迁移 URL 安全渲染 | Alembic 配置里的 sqlalchemy.url 以 hide_password=True 渲染并将 % 转义为 %%，日志与异常回溯不出现明文口令；真实连接经 config.attributes[connection] 传递 | app/database.py upgrade_schema()：url = target_engine.url.render_as_string(hide_password=True).replace("%", "%%")；迁移 exit=0；证据日志内无口令串 | app/database.py + docs/checks/alembic-upgrade.log
+附加 | PostgreSQL 16 全套用例 | DATABASE_URL 指向 PostgreSQL 16.16 时全部用例通过 | 38 passed, 1 warning in 32.00s；header 行 "database: sqlalchemy.dialects.postgresql.psycopg.PGDialect_psycopg (PostgresqlImpl); server_version=16.16; database=dazi_test16; schema: alembic upgrade head"；SHOW server_version = 16.16 | docs/checks/pytest-postgres.log
+附加 | 签名身份子集 | 11 条身份用例单独成组并全绿 | 11 passed in 7.60s | docs/checks/identity-token.log
+附加 | 拒绝非 PostgreSQL 后端 | DATABASE_URL=sqlite:// 或未设置时用例不得运行，直接报错退出 | 两种情况均 pytest exit 4，UsageError 明确拒绝非 PostgreSQL 后端，未收集任何用例 | docs/checks/backend-guard.log + tests/conftest.py:32
+附加 | 干净环境可复现 | 全新空 venv 仅 pip install -r requirements.txt 后即可跑通迁移与全套 PG16 用例 | pip 安装 27 个发行包 exit 0；alembic exit 0；pytest 38 passed in 64.12s exit 0 | docs/checks/clean-venv.log、docs/checks/pg16-clean-venv.log
+附加 | 依赖安装原始输出 | 全新 venv 中安装 requirements.txt 的真实 pip 输出 | 27 个发行包安装成功，exit 0，日志已脱敏（无口令/本机路径） | docs/checks/pip-install.log
+附加 | 迁移 URL 安全渲染 | sqlalchemy.url 以 hide_password=True 渲染并将 % 转义为 %% | 迁移 exit=0；日志与回溯不含明文口令 | app/database.py upgrade_schema() + docs/checks/alembic-upgrade.log
