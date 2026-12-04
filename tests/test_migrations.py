@@ -79,7 +79,7 @@ def test_cli_upgrade_head_is_idempotent(tmp_path):
     db_file = tmp_path / "cli.sqlite3"
     url = f"sqlite:///{db_file.as_posix()}"
     env = {**os.environ, "DATABASE_URL": url}
-    env.setdefault("APP_AUTH_TOKEN", "test-token-123")
+    env.setdefault("APP_AUTH_TOKEN", "dummy-token")
 
     def run() -> subprocess.CompletedProcess[str]:
         return subprocess.run(

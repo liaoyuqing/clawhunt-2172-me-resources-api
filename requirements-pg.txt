@@ -1,0 +1,5 @@
+# Optional extra dependencies for the PostgreSQL 16 evidence path.
+# scripts/pg16_verify.py starts an embedded PostgreSQL 16 (no external service).
+# The application itself and the SQLite test path only need requirements.txt.
+-r requirements.txt
+pgserver==0.1.4

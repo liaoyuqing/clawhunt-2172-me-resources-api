@@ -45,8 +45,11 @@ def upgrade_schema(target_engine: Engine) -> None:
 
     config = Config(str(PROJECT_ROOT / "alembic.ini"))
     config.set_main_option("script_location", str(PROJECT_ROOT / "alembic"))
+    # The real connection is handed over through config.attributes below, so
+    # Alembic never needs to dial this URL itself. Render it with the password
+    # hidden so a log line or a traceback can never echo the credential.
     config.set_main_option(
-        "sqlalchemy.url", target_engine.url.render_as_string(hide_password=False)
+        "sqlalchemy.url", target_engine.url.render_as_string(hide_password=True)
     )
     with target_engine.begin() as connection:
         config.attributes["connection"] = connection

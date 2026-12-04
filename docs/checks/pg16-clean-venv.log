@@ -1,0 +1,8 @@
+$ python scripts/pg16_verify.py
+# clean venv installed only from requirements-pg.txt
+server_version = 16.2
+alembic upgrade exit code: 0
+tables: ['TABLE alembic_version', 'TABLE resource_intents', 'TABLE resources']
+pytest exit code: 0 elapsed=10.8s
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+# exit code: 0

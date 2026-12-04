@@ -1,8 +1,11 @@
+# Command (repository root, SQLite in-memory path)
+$ DATABASE_URL=sqlite:// python -m pytest -v
+# --- pytest output ---
 ============================= test session starts =============================
-platform win32 -- Python 3.11.9, pytest-8.3.4, pluggy-1.7.0 -- E:\AI接单\Clawhunt-3\delivery\work\2172\repo\.venv\Scripts\python.exe
+platform win32 -- Python 3.11.9, pytest-8.3.4, pluggy-1.7.0 -- E:\AI�ӵ�\Clawhunt-3\delivery\work\2172\repo\.venv\Scripts\python.exe
 cachedir: .pytest_cache
 database: sqlite in-memory (optional offline path); schema: alembic upgrade head
-rootdir: E:\AI接单\Clawhunt-3\delivery\work\2172\repo
+rootdir: E:\AI�ӵ�\Clawhunt-3\delivery\work\2172\repo
 plugins: anyio-4.16.0, platformdirs-4.14.9
 collecting ... collected 27 items
 
@@ -36,8 +39,8 @@ tests/test_summary.py::test_summary_scoped_to_org PASSED                 [100%]
 
 ============================== warnings summary ===============================
 .venv\Lib\site-packages\starlette\testclient.py:40
-  E:\AI接单\Clawhunt-3\delivery\work\2172\repo\.venv\Lib\site-packages\starlette\testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+  E:\AI�ӵ�\Clawhunt-3\delivery\work\2172\repo\.venv\Lib\site-packages\starlette\testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
     _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-======================== 27 passed, 1 warning in 5.74s ========================
+======================== 27 passed, 1 warning in 5.13s ========================

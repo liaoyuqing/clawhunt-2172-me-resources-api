@@ -73,7 +73,13 @@ python -m venv .venv
 # source .venv/bin/activate && pip install -r requirements.txt
 ```
 
-`requirements.txt` 已包含运行、迁移与测试所需的全部依赖（FastAPI、SQLAlchemy、Alembic、psycopg、pytest 等），一条命令装完，无需再单独安装。
+`requirements.txt` 已包含运行、迁移与 SQLite 测试路径所需的全部依赖（FastAPI、SQLAlchemy、Alembic、psycopg、pytest 等），一条命令装完。
+
+如果要复现内嵌 PostgreSQL 16 的证据脚本 `scripts/pg16_verify.py`，再装一份可选的 `requirements-pg.txt`（它通过 `-r requirements.txt` 引入上面全部依赖，只额外增加 `pgserver`，文件内容为纯 ASCII）：
+
+```bash
+.\\.venv\\Scripts\\python.exe -m pip install -r requirements-pg.txt
+```
 
 建表并启动服务（需先设置环境变量）：
 
@@ -119,6 +125,8 @@ $env:DATABASE_URL = "sqlite://"
 复现 PostgreSQL 证据（内嵌 PostgreSQL 16，无需外部服务）：
 
 ```bash
+# 首次复现前多装一次可选的内嵌 PG 依赖
+.\\.venv\\Scripts\\python.exe -m pip install -r requirements-pg.txt
 $env:PGSERVER_DATA_DIR = "<可写的空目录或已有集群>"
 .\.venv\Scripts\python.exe scripts\pg16_verify.py
 ```

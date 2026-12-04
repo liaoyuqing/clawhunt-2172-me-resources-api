@@ -18,7 +18,7 @@ import os
 from datetime import timedelta
 
 # Configure the required variables before importing the application.
-os.environ.setdefault("APP_AUTH_TOKEN", "test-token-123")
+os.environ.setdefault("APP_AUTH_TOKEN", "dummy-token")
 os.environ.setdefault("DATABASE_URL", "sqlite://")
 
 import pytest

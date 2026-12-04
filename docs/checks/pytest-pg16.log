@@ -1,9 +1,9 @@
 # Command (repository root, embedded PostgreSQL 16)
 $ DATABASE_URL=postgresql+psycopg://<embedded-pg16>/clawhunt_2172 python -m pytest -v
-# elapsed=9.9s
+# elapsed=10.8s
 # --- pytest output ---
 ============================= test session starts =============================
-platform win32 -- Python 3.11.9, pytest-8.3.4, pluggy-1.7.0 -- E:\AI接单\Clawhunt-3\delivery\work\2172\repo\.venv\Scripts\python.exe
+platform win32 -- Python 3.11.9, pytest-8.3.4, pluggy-1.7.0 -- E:\AI接单\Clawhunt-3\delivery\work\2172\venv-pgcheck\Scripts\python.exe
 cachedir: .pytest_cache
 database: sqlalchemy.dialects.postgresql.psycopg.PGDialect_psycopg (PostgresqlImpl); server_version=16.2; database=clawhunt_2172; schema: alembic upgrade head
 rootdir: E:\AI接单\Clawhunt-3\delivery\work\2172\repo
@@ -39,11 +39,11 @@ tests/test_summary.py::test_summary_deleted_resources_excluded PASSED    [ 96%]
 tests/test_summary.py::test_summary_scoped_to_org PASSED                 [100%]
 
 ============================== warnings summary ===============================
-.venv\Lib\site-packages\starlette\testclient.py:40
-  E:\AI接单\Clawhunt-3\delivery\work\2172\repo\.venv\Lib\site-packages\starlette\testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+..\venv-pgcheck\Lib\site-packages\starlette\testclient.py:40
+  E:\AI接单\Clawhunt-3\delivery\work\2172\venv-pgcheck\Lib\site-packages\starlette\testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
     _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-======================== 27 passed, 1 warning in 6.25s ========================
+======================== 27 passed, 1 warning in 7.22s ========================
 INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
 INFO  [alembic.runtime.migration] Will assume transactional DDL.
